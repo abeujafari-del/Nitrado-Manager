@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <title>Gestione Server Nitrado</title>
+    <style>
+        body { 
+            font-family: sans-serif; 
+            padding: 40px 20px; 
+            background: linear-gradient(135deg, #4a0d16, #2d050b); 
+            min-height: 100vh;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+        }
+        .container { 
+            max-width: 550px;
+            width: 100%;
+            background: #1e1e24; 
+            padding: 30px; 
+            border-radius: 12px; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            border: 1px solid #5a0f1b;
+        }
+        h2 { color: #f8c291; text-align: center; }
+        label { color: #dcdcdc; display: block; margin-top: 15px; font-size: 14px; }
+        input { 
+            width: 100%; 
+            padding: 10px; 
+            margin-top: 5px; 
+            box-sizing: border-box;
+            background: #2a2a34;
+            border: 1px solid #3d3d4e;
+            border-radius: 6px;
+            color: white;
+        }
+        button { 
+            width: 100%; 
+            padding: 12px; 
+            margin-top: 20px; 
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .btn-save { background: #8e1c31; color: white; }
+        .btn-apply { background: #e1b12c; color: #1e1e24; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>Gestione Server Nitrado</h2>
+        
+        <label>Token Nitrado API</label>
+        <input type="text" id="token" placeholder="Inserisci il Token">
+        
+        <label>Service ID</label>
+        <input type="text" id="serviceId" placeholder="Inserisci il Service ID">
+
+        <label>Moltiplicatore Raccolta (Max 10)</label>
+        <input type="number" id="harvest" value="2" min="1" max="10">
+
+        <label>Moltiplicatore XP (Max 1 Miliardo)</label>
+        <input type="number" id="xp" value="10" min="1" max="1000000000">
+
+        <label>Velocità Crescita Dinosauri (Max 50)</label>
+        <input type="number" id="mature" value="10" min="1" max="50">
+
+        <label>Velocità Schiusa Uova (Max 50)</label>
+        <input type="number" id="hatch" value="10" min="1" max="50">
+
+        <button class="btn-save" onclick="saveCredentials()">Salva Credenziali</button>
+        <button class="btn-apply" onclick="applyConfigAndRestart()">Applica Configurazione e Riavvia</button>
+    </div>
+
+    <script>
+        function saveCredentials() {
+            localStorage.setItem('nitrado_token', document.getElementById('token').value);
+            localStorage.setItem('nitrado_service', document.getElementById('serviceId').value);
+            alert("Credenziali salvate con successo!");
+        }
+
+        async function applyConfigAndRestart() {
+            const token = localStorage.getItem('nitrado_token');
+            const serviceId = localStorage.getItem('nitrado_service');
+
+            if (!token || !serviceId) {
+                alert("Per favore, salva prima il Token e il Service ID.");
+                return;
+            }
+
+            const configData = {
+                "GameUserSettings.ini": {
+                    "ServerSettings": {
+                        "HarvestAmountMultiplier": parseFloat(document.getElementById('harvest').value),
+                        "XPMultiplier": parseFloat(document.getElementById('xp').value),
+                        "BabyMatureSpeedMultiplier": parseFloat(document.getElementById('mature').value),
+                        "EggHatchSpeedMultiplier": parseFloat(document.getElementById('hatch').value),
+                        
+                        "bUseVSync": true,
+                        "ResolutionSizeX": 1920,
+                        "ResolutionSizeY": 1080,
+                        "ViewDistanceQuality": 3,
+                        "ShadowQuality": 3,
+                        "AntiAliasingQuality": 3,
+                        "TextureQuality": 3,
+                        "PostProcessQuality": 3,
+                        "EffectsQuality": 3,
+                        "TrueSkyQuality": 3
+                    }
+                }
+            };
+
+            try {
+                const res = await fetch(`https://api.nitrado.net/services/${serviceId}/gameservers/gamesettings`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify(configData)
+                });
+                
+                if (!res.ok) throw new Error('Errore di aggiornamento');
+
+                const restartRes = await fetch(`https://api.nitrado.net/services/${serviceId}/gameservers/restart`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                if (restartRes.ok) {
+                    alert("Configurazione applicata e server in riavvio!");
+                } else {
+                    alert("Impossibile riavviare il server.");
+                }
+            } catch (error) {
+                console.error(error);
+                alert("Si è verificato un errore durante la comunicazione con Nitrado.");
+            }
+        }
+    </script>
+</body>
+</html>
+
